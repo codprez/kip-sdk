@@ -1,15 +1,15 @@
-package sdk_test
+package kipsdk_test
 
 import (
 	"context"
 	"testing"
 	"time"
 
-	"github.com/codprez/kip-platform/sdk/go"
+	"github.com/codprez/kip-sdk"
 )
 
 func TestSmokeAgainstDeployed(t *testing.T) {
-	c := sdk.NewClient(sdk.Config{
+	c := kipsdk.NewClient(kipsdk.Config{
 		BaseURL:   "https://knowledge.codprez.com",
 		Timeout:   15 * time.Second,
 		AuthToken: "kp_dev_bootstrap_key_for_codprez_integration",
@@ -26,7 +26,7 @@ func TestSmokeAgainstDeployed(t *testing.T) {
 		t.Fatalf("expected healthy, got %s", health.Status)
 	}
 
-	searchResp, err := c.Search(ctx, sdk.SearchRequest{
+	searchResp, err := c.Search(ctx, kipsdk.SearchRequest{
 		Query:    "knowledge",
 		TopK:     5,
 		TenantID: "system",
@@ -38,7 +38,7 @@ func TestSmokeAgainstDeployed(t *testing.T) {
 		t.Fatalf("expected search results, got 0")
 	}
 
-	retrieveResp, err := c.Retrieve(ctx, sdk.RetrieveRequest{
+	retrieveResp, err := c.Retrieve(ctx, kipsdk.RetrieveRequest{
 		Query:     "knowledge platform",
 		MaxTokens: 256,
 		TenantID:  "system",

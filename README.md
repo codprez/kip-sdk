@@ -1,38 +1,29 @@
 # KIP SDK
 
-Official SDKs for the Knowledge Infrastructure Platform (KIP).
+Official Go SDK for the Knowledge Infrastructure Platform (KIP).
 
 ## Overview
 
-KIP SDK provides client libraries for interacting with the Knowledge Infrastructure Platform. This repository contains SDKs for multiple programming languages.
+KIP SDK provides a Go client library for interacting with the Knowledge Infrastructure Platform. This SDK enables Go applications to ingest documents, manage knowledge, and perform semantic search and retrieval.
 
-## Available SDKs
-
-- **Go**: `github.com/codprez/kip-sdk/go`
-- **Python**: Coming soon
-- **TypeScript**: Coming soon
-- **Laravel**: Coming soon
-
-## Go SDK
-
-### Installation
+## Installation
 
 ```bash
-go get github.com/codprez/kip-sdk/go
+go get github.com/codprez/kip-sdk
 ```
 
-### Usage
+## Usage
 
 ```go
-import kip_sdk "github.com/codprez/kip-sdk/go"
+import kipsdk "github.com/codprez/kip-sdk"
 
-client := kip_sdk.NewClient(kip_sdk.Config{
+client := kipsdk.NewClient(kipsdk.Config{
     BaseURL:   "http://localhost:8080",
     AuthToken: "your-api-key",
 })
 
 // Create a document
-doc, err := client.Documents().Create(ctx, kip_sdk.CreateRequest{
+doc, err := client.Documents().Create(ctx, kipsdk.CreateRequest{
     TenantID: "tenant-123",
     Title:    "My Document",
     Content:  []byte("Document content"),
@@ -43,20 +34,49 @@ doc, err := client.Documents().Create(ctx, kip_sdk.CreateRequest{
 results, err := client.Documents().List(ctx, "tenant-123", 1, 10)
 
 // Ingest content
-result, err := client.Ingest(ctx, kip_sdk.IngestRequest{
+result, err := client.Ingest(ctx, kipsdk.IngestRequest{
     TenantID: "tenant-123",
     Source:   "web",
     URI:      "https://example.com/document",
 })
+
+// Semantic search
+searchResp, err := client.Search(ctx, kipsdk.SearchRequest{
+    Query:    "knowledge management",
+    TopK:     5,
+    TenantID: "tenant-123",
+})
+
+// Retrieval with context
+retrieveResp, err := client.Retrieve(ctx, kipsdk.RetrieveRequest{
+    Query:     "knowledge platform architecture",
+    MaxTokens: 256,
+    TenantID:  "tenant-123",
+})
 ```
 
-### Features
+## Features
 
 - Document management (create, get, list, delete)
 - API key management
-- Content ingestion
-- Search and retrieval
+- Content ingestion from various sources
+- Semantic search
+- Context-aware retrieval
+- Health checks
 - Configurable HTTP client with timeout and authentication
+
+## Configuration
+
+The SDK client accepts the following configuration options:
+
+```go
+type Config struct {
+    BaseURL   string        // KIP API base URL (default: http://localhost:8080)
+    AuthToken string        // API authentication token (or set KIP_API_KEY env var)
+    Timeout   time.Duration // HTTP request timeout (default: 30s)
+    UserAgent string        // Custom user agent (default: kip-go-sdk/v1)
+}
+```
 
 ## Documentation
 
