@@ -1,5 +1,7 @@
 # KIP SDK
 
+[![Version](https://img.shields.io/badge/version-v1.0.1-blue)](https://github.com/codprez/kip-sdk)
+
 Official Go SDK for the Knowledge Infrastructure Platform (KIP).
 
 ## Overview
@@ -53,6 +55,21 @@ retrieveResp, err := client.Retrieve(ctx, kipsdk.RetrieveRequest{
     MaxTokens: 256,
     TenantID:  "tenant-123",
 })
+
+// Onboard a new tenant
+onboardResp, err := client.Tenants().Onboard(ctx, kipsdk.OnboardRequest{
+    Name: "My Tenant",
+    Slug: "my-tenant",
+})
+
+// List tenants
+tenants, err := client.Tenants().List(ctx, 1, 10)
+
+// Platform health (landlord)
+health, err := client.Landlord().Health(ctx)
+
+// Platform info (landlord)
+info, err := client.Landlord().Info(ctx)
 ```
 
 ## Features
@@ -63,6 +80,8 @@ retrieveResp, err := client.Retrieve(ctx, kipsdk.RetrieveRequest{
 - Semantic search
 - Context-aware retrieval
 - Health checks
+- Tenant onboarding
+- Platform management (landlord)
 - Configurable HTTP client with timeout and authentication
 
 ## Configuration
@@ -74,7 +93,7 @@ type Config struct {
     BaseURL   string        // KIP API base URL (default: http://localhost:8080)
     AuthToken string        // API authentication token (or set KIP_API_KEY env var)
     Timeout   time.Duration // HTTP request timeout (default: 30s)
-    UserAgent string        // Custom user agent (default: kip-go-sdk/v1)
+    UserAgent string        // Custom user agent (default: kip-go-sdk/v1.0.1)
 }
 ```
 

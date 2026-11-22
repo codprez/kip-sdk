@@ -34,7 +34,7 @@ func NewClient(cfg Config) *Client {
 		cfg.Timeout = 30 * time.Second
 	}
 	if cfg.UserAgent == "" {
-		cfg.UserAgent = "kip-go-sdk/v1"
+		cfg.UserAgent = "kip-go-sdk/v1.0.1"
 	}
 	if cfg.AuthToken == "" {
 		cfg.AuthToken = os.Getenv("KIP_API_KEY")
@@ -66,26 +66,34 @@ type CreateRequest struct {
 	Metadata map[string]string `json:"metadata,omitempty"`
 }
 
-// CreateResponse is the response from creating a document.
-type CreateResponse struct {
-	ID        string            `json:"id"`
-	TenantID  string            `json:"tenant_id"`
-	Title     string            `json:"title"`
-	Status    string            `json:"status"`
-	Metadata  map[string]string `json:"metadata,omitempty"`
-	CreatedAt time.Time         `json:"created_at"`
-	UpdatedAt time.Time         `json:"updated_at"`
+// DocumentResponse is the response for a single document.
+type DocumentResponse struct {
+	ID           string            `json:"id"`
+	TenantID     string            `json:"tenant_id"`
+	Title        string            `json:"title"`
+	Name         string            `json:"name,omitempty"`
+	Status       string            `json:"status"`
+	ContentType  string            `json:"content_type,omitempty"`
+	FileSize     int64             `json:"file_size,omitempty"`
+	TotalTokens  int               `json:"total_tokens,omitempty"`
+	ChunkCount   int               `json:"chunk_count,omitempty"`
+	StorageURL   string            `json:"storage_url,omitempty"`
+	Metadata     map[string]string `json:"metadata,omitempty"`
+	CreatedAt    time.Time         `json:"created_at"`
+	UpdatedAt    time.Time         `json:"updated_at"`
 }
 
-// ListResponse is the response from listing documents.
-type ListResponse struct {
-	Documents []CreateResponse `json:"documents"`
-	Total     int              `json:"total"`
+// DocumentListResponse is the response from listing documents.
+type DocumentListResponse struct {
+	Documents []DocumentResponse `json:"documents"`
+	Total     int                `json:"total"`
+	Page      int                `json:"page"`
+	PageSize  int                `json:"page_size"`
 }
 
 // Create creates a new document.
-func (d *Documents) Create(ctx context.Context, req CreateRequest) (*CreateResponse, error) {
-	var resp CreateResponse
+func (d *Documents) Create(ctx context.Context, req CreateRequest) (*DocumentResponse, error) {
+	var resp DocumentResponse
 	if err := d.client.do(ctx, "POST", "/v1/documents", req, &resp); err != nil {
 		return nil, err
 	}
@@ -93,8 +101,8 @@ func (d *Documents) Create(ctx context.Context, req CreateRequest) (*CreateRespo
 }
 
 // Get retrieves a document by ID.
-func (d *Documents) Get(ctx context.Context, tenantID, documentID string) (*CreateResponse, error) {
-	var resp CreateResponse
+func (d *Documents) Get(ctx context.Context, tenantID, documentID string) (*DocumentResponse, error) {
+	var resp DocumentResponse
 	path := fmt.Sprintf("/v1/documents/%s?tenant_id=%s", documentID, tenantID)
 	if err := d.client.do(ctx, "GET", path, nil, &resp); err != nil {
 		return nil, err
@@ -103,8 +111,8 @@ func (d *Documents) Get(ctx context.Context, tenantID, documentID string) (*Crea
 }
 
 // List retrieves documents for a tenant.
-func (d *Documents) List(ctx context.Context, tenantID string, page, pageSize int) (*ListResponse, error) {
-	var resp ListResponse
+func (d *Documents) List(ctx context.Context, tenantID string, page, pageSize int) (*DocumentListResponse, error) {
+	var resp DocumentListResponse
 	path := fmt.Sprintf("/v1/documents?tenant_id=%s&page=%d&page_size=%d", tenantID, page, pageSize)
 	if err := d.client.do(ctx, "GET", path, nil, &resp); err != nil {
 		return nil, err
@@ -118,7 +126,87 @@ func (d *Documents) Delete(ctx context.Context, tenantID, documentID string) err
 	return d.client.do(ctx, "DELETE", path, nil, nil)
 }
 
-// APIKeys is the API keys service.
+// UpdateRequest is the request to update a document.
+type UpdateRequest struct {
+	Title    string            `json:"title,omitempty"`
+	Metadata map[string]string `json:"metadata,omitempty"`
+}
+
+// UpdateResponse is the response from updating a document.
+type UpdateResponse struct {
+	ID           string            `json:"id"`
+	TenantID     string            `json:"tenant_id"`
+	Title        string            `json:"title"`
+	Name         string            `json:"name,omitempty"`
+	Status       string            `json:"status"`
+	ContentType  string            `json:"content_type,omitempty"`
+	FileSize     int64             `json:"file_size,omitempty"`
+	TotalTokens  int               `json:"total_tokens,omitempty"`
+	ChunkCount   int               `json:"chunk_count,omitempty"`
+	StorageURL   string            `json:"storage_url,omitempty"`
+	Metadata     map[string]string `json:"metadata,omitempty"`
+	CreatedAt    time.Time         `json:"created_at"`
+	UpdatedAt    time.Time         `json:"updated_at"`
+}
+
+// UpdateContentRequest is the request to update document content.
+type UpdateContentRequest struct {
+	Content []byte `json:"content"`
+}
+
+// UpdateContentResponse is the response from updating document content.
+type UpdateContentResponse struct {
+	ID          string `json:"id"`
+	ChunksCount int    `json:"chunks_count"`
+	TotalTokens int    `json:"total_tokens"`
+}
+
+// Chunk represents a document chunk.
+type Chunk struct {
+	ID         string            `json:"id"`
+	DocumentID string            `json:"document_id"`
+	ChunkNumber int              `json:"chunk_number"`
+	Content    string            `json:"content"`
+	TokenCount int               `json:"token_count"`
+	Metadata   map[string]string `json:"metadata,omitempty"`
+}
+
+// ChunksResponse is the response from getting document chunks.
+type ChunksResponse struct {
+	DocumentID string    `json:"document_id"`
+	Chunks     []Chunk   `json:"chunks"`
+	Count      int       `json:"count"`
+}
+
+// Update updates a document.
+func (d *Documents) Update(ctx context.Context, tenantID, documentID string, req UpdateRequest) (*UpdateResponse, error) {
+	var resp UpdateResponse
+	path := fmt.Sprintf("/v1/documents/%s?tenant_id=%s", documentID, tenantID)
+	if err := d.client.do(ctx, "PUT", path, req, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// UpdateContent updates document content.
+func (d *Documents) UpdateContent(ctx context.Context, tenantID, documentID string, req UpdateContentRequest) (*UpdateContentResponse, error) {
+	var resp UpdateContentResponse
+	path := fmt.Sprintf("/v1/documents/%s/content?tenant_id=%s", documentID, tenantID)
+	if err := d.client.do(ctx, "PUT", path, req, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// GetChunks retrieves chunks for a document.
+func (d *Documents) GetChunks(ctx context.Context, tenantID, documentID string) (*ChunksResponse, error) {
+	var resp ChunksResponse
+	path := fmt.Sprintf("/v1/documents/%s/chunks?tenant_id=%s", documentID, tenantID)
+	if err := d.client.do(ctx, "GET", path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
 type APIKeys struct {
 	client *Client
 }
@@ -218,6 +306,196 @@ func (c *Client) Documents() *Documents {
 // APIKeys returns the API keys service.
 func (c *Client) APIKeys() *APIKeys {
 	return NewAPIKeys(c)
+}
+
+// Tenants is the tenants service.
+type Tenants struct {
+	client *Client
+}
+
+// NewTenants creates the tenants service.
+func NewTenants(client *Client) *Tenants {
+	return &Tenants{client: client}
+}
+
+// OnboardRequest is the request to onboard a new tenant.
+type OnboardRequest struct {
+	Name      string            `json:"name"`
+	Slug      string            `json:"slug"`
+	Config    map[string]any    `json:"config,omitempty"`
+	Isolation *IsolationContext `json:"isolation,omitempty"`
+	Billing   *BillingContext   `json:"billing,omitempty"`
+}
+
+// OnboardResponse is the response from onboarding a tenant.
+type OnboardResponse struct {
+	Tenant TenantResponse `json:"tenant"`
+}
+
+// TenantResponse represents a tenant.
+type TenantResponse struct {
+	ID        string            `json:"id"`
+	Name      string            `json:"name"`
+	Slug      string            `json:"slug"`
+	Config    map[string]any    `json:"config,omitempty"`
+	Quotas    QuotaSet          `json:"quotas,omitempty"`
+	Billing   BillingContext    `json:"billing,omitempty"`
+	Isolation IsolationContext  `json:"isolation,omitempty"`
+	CreatedAt string            `json:"created_at"`
+	UpdatedAt string            `json:"updated_at,omitempty"`
+}
+
+// QuotaSet represents per-tenant quotas.
+type QuotaSet struct {
+	MaxDocuments     int64   `json:"max_documents,omitempty"`
+	MaxChunks        int64   `json:"max_chunks,omitempty"`
+	MaxEmbeddings    int64   `json:"max_embeddings,omitempty"`
+	MaxStorageBytes  int64   `json:"max_storage_bytes,omitempty"`
+	MaxEmbeddingCost float64 `json:"max_embedding_cost_usd,omitempty"`
+}
+
+// BillingContext represents billing configuration.
+type BillingContext struct {
+	Currency          string  `json:"currency,omitempty"`
+	BudgetUSD         float64 `json:"budget_usd,omitempty"`
+	SpentUSD          float64 `json:"spent_usd,omitempty"`
+	OverBudgetPolicy  string  `json:"over_budget_policy,omitempty"`
+	AttributionWindow string  `json:"attribution_window,omitempty"`
+}
+
+// IsolationContext represents tenant isolation configuration.
+type IsolationContext struct {
+	PartitionKey   string            `json:"partition_key,omitempty"`
+	Shard          string            `json:"shard,omitempty"`
+	Tags           map[string]string `json:"tags,omitempty"`
+	IsSystemTenant bool              `json:"is_system_tenant,omitempty"`
+}
+
+// Onboard creates a new tenant with default quotas applied.
+func (t *Tenants) Onboard(ctx context.Context, req OnboardRequest) (*OnboardResponse, error) {
+	var resp OnboardResponse
+	if err := t.client.do(ctx, "POST", "/v1/tenants/onboard", req, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// List retrieves all tenants.
+func (t *Tenants) List(ctx context.Context, page, pageSize int) ([]TenantResponse, error) {
+	var resp struct {
+		Tenants  []TenantResponse `json:"tenants"`
+		Total    int              `json:"total"`
+		Page     int              `json:"page"`
+		PageSize int              `json:"page_size"`
+	}
+	path := fmt.Sprintf("/v1/tenants?page=%d&page_size=%d", page, pageSize)
+	if err := t.client.do(ctx, "GET", path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Tenants, nil
+}
+
+// Get retrieves a tenant by ID.
+func (t *Tenants) Get(ctx context.Context, tenantID string) (*TenantResponse, error) {
+	var resp TenantResponse
+	path := fmt.Sprintf("/v1/tenants/%s", tenantID)
+	if err := t.client.do(ctx, "GET", path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// Landlord is the platform management service.
+type Landlord struct {
+	client *Client
+}
+
+// NewLandlord creates the landlord service.
+func NewLandlord(client *Client) *Landlord {
+	return &Landlord{client: client}
+}
+
+// LandlordHealthResponse is the platform health overview for landlord.
+type LandlordHealthResponse struct {
+	Status      string            `json:"status"`
+	Version     string            `json:"version"`
+	Started     bool              `json:"started"`
+	Ready       bool              `json:"ready"`
+	Components  map[string]any    `json:"components"`
+	TotalIssues int               `json:"total_issues"`
+	CheckedAt   string            `json:"checked_at"`
+}
+
+// PlatformInfoResponse is the platform configuration info.
+type PlatformInfoResponse struct {
+	Server       ServerInfo        `json:"server"`
+	Database     DatabaseInfo      `json:"database"`
+	ObjectStorage StorageInfo      `json:"object_storage"`
+	MessageBus   MessageBusInfo    `json:"message_bus"`
+	TenantDefaults TenantDefaultsInfo `json:"tenant_defaults"`
+	FeatureFlags FeatureFlagsInfo  `json:"feature_flags"`
+	Workers      int               `json:"workers"`
+}
+
+type ServerInfo struct {
+	Name string `json:"name"`
+	Host string `json:"host"`
+	Port int    `json:"port"`
+}
+
+type DatabaseInfo struct {
+	Driver string `json:"driver"`
+	DSN    string `json:"dsn"`
+}
+
+type StorageInfo struct {
+	Driver string `json:"driver"`
+	Bucket string `json:"bucket"`
+	Region string `json:"region"`
+}
+
+type MessageBusInfo struct {
+	Driver    string   `json:"driver"`
+	Addresses []string `json:"addresses"`
+}
+
+type TenantDefaultsInfo struct {
+	DefaultQuotas    QuotaSet `json:"default_quotas"`
+	IsolationStrategy string   `json:"isolation_strategy"`
+}
+
+type FeatureFlagsInfo struct {
+	TenantPartitioning    bool `json:"tenant_partitioning"`
+	ParallelEmbedding     bool `json:"parallel_embedding"`
+	ContentAddressedCache bool `json:"content_addressed_cache"`
+}
+
+// Health returns the platform health overview.
+func (l *Landlord) Health(ctx context.Context) (*LandlordHealthResponse, error) {
+	var resp LandlordHealthResponse
+	if err := l.client.do(ctx, "GET", "/v1/landlord/health", nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// Info returns the platform configuration info.
+func (l *Landlord) Info(ctx context.Context) (*PlatformInfoResponse, error) {
+	var resp PlatformInfoResponse
+	if err := l.client.do(ctx, "GET", "/v1/landlord/info", nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// Tenants returns the tenants service.
+func (c *Client) Tenants() *Tenants {
+	return NewTenants(c)
+}
+
+// Landlord returns the landlord service.
+func (c *Client) Landlord() *Landlord {
+	return NewLandlord(c)
 }
 
 // do performs an HTTP request.
